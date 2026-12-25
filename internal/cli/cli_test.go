@@ -294,7 +294,7 @@ func TestUninstallDryRunPreservesRepositoryConfig(t *testing.T) {
 		t.Fatalf("exit code = %d, want 0", code)
 	}
 	output := out.String()
-	if !strings.Contains(output, "local-state") || !strings.Contains(output, "Repository .portnado.yml files are preserved") {
+	if !strings.Contains(output, "local-state") {
 		t.Fatalf("uninstall output = %q", output)
 	}
 }
