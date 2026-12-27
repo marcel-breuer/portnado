@@ -15,14 +15,12 @@ go test -bench=. -benchmem ./internal/config ./internal/routing/http
 go mod verify
 go list -m all >/tmp/portnado-modules.txt
 
-test -s docs/release/v0.1.0-checklist.md
 test -s docs/release/performance-measurements.md
 test -s docs/release/dependency-review.md
 test -s docs/release/known-limitations.md
-test -s security_best_practices_report.md
+test -s docs/security/security-review.md
 
 grep -q 'clean Apple Silicon Mac' docs/release/known-limitations.md
-grep -q 'No critical or high severity findings' security_best_practices_report.md
-grep -q 'v0.1.0 Release Candidate Checklist' docs/release/v0.1.0-checklist.md
+grep -q 'No critical or high severity findings' docs/security/security-review.md
 
 echo "Phase 7 checks passed"

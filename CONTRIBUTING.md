@@ -1,6 +1,6 @@
 # Contributing
 
-Portnado is implemented in controlled phases. Keep changes focused on the approved phase and update traceability when requirements move from planned to implemented or verified.
+Contributions are welcome. Open an issue before starting a larger change, and keep pull requests focused. Update the [requirements traceability](docs/product/requirements-traceability.md) when you implement or verify a requirement.
 
 ## Development Rules
 
