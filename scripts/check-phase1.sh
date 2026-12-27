@@ -15,9 +15,7 @@ docs/security/threat-model.md
 docs/security/privileged-setup.md
 docs/testing/testing-strategy.md
 docs/release/release-strategy.md
-docs/backlog/phased-backlog.md
 docs/research/phase-1-technical-spike.md
-docs/research/name-collision.md
 configs/schema/portnado.schema.json
 "
 

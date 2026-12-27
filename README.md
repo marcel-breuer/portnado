@@ -1,215 +1,134 @@
 # Portnado
 
-Stable local routes for changing development ports.
+[![CI](https://github.com/marcel-breuer/portnado/actions/workflows/ci.yml/badge.svg)](https://github.com/marcel-breuer/portnado/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/marcel-breuer/portnado)](https://github.com/marcel-breuer/portnado/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Portnado is a macOS menu bar app and CLI for developers who run local services
-whose ports keep changing. It discovers running development services, proposes
-stable `.localhost` names, and routes approved names back to loopback backends.
+Portnado gives your local development servers stable names. Instead of remembering whether the app runs on port 5173 or 5174 today, you open the same address every time:
 
-No real product screenshot exists yet. Do not use mock screenshots in release
-materials.
+```text
+http://app.my-project.localhost:4780
+```
 
-## Supported Platform
+A small daemon finds running services and suggests names for them. You approve the routes you want in the menu bar app or CLI, and Portnado forwards requests to the current port.
 
-The MVP targets Apple Silicon Macs running macOS 14 or newer.
+## Features
+
+- Finds Docker Compose services with published ports, and local Node.js, PHP, Python, Go, and Java processes
+- Routes HTTP, WebSocket, streaming, and raw TCP connections
+- Activates a route only after you approve it
+- Works from the menu bar and the `portnado` command line tool
+- Optional `.portnado.yml` for project names and services that cannot be detected
+- Listens on `127.0.0.1` only and collects no telemetry
 
 ## Installation
 
-Portnado is packaged as a single release archive:
-
-```text
-Portnado-vX.Y.Z-darwin-arm64.zip
-```
-
-The archive contains `Portnado.app`, with embedded `portnado` and
-`portnado-daemon` binaries under `Contents/Resources/bin`.
-
-Build a local archive:
-
-```bash
-PORTNADO_VERSION=0.1.0 make package-darwin-arm64
-```
-
-Install the release with Homebrew:
+You need macOS 14 or newer and a Mac with Apple silicon.
 
 ```bash
 brew install --cask marcel-breuer/tap/portnado
 ```
 
-The tap repository is `marcel-breuer/homebrew-tap`, exposed by Homebrew as
-`marcel-breuer/tap`. The Cask lives at
-`packaging/homebrew/Casks/portnado.rb` in this repository and is published to
-the tap during tagged releases when `HOMEBREW_TAP_TOKEN` is configured.
+> [!NOTE]
+> Portnado is not notarized by Apple yet, so macOS may block the first launch. See the [installation guide](docs/installation.md) for details. Portnado is at an early stage; please read the [known limitations](docs/release/known-limitations.md).
 
-## Gatekeeper
+## Quick start
 
-Portnado currently ships without Developer ID notarization. macOS may report
-that the developer cannot be verified, or that Apple cannot check the app for
-malicious software, on first launch. Portnado does not include commands that
-disable Gatekeeper, remove quarantine automatically, or modify global macOS
-security policy.
-
-## First Setup
-
-Initialize optional repository config, start the daemon, scan the current
-repository, and approve routes:
+Start the daemon:
 
 ```bash
-portnado init --dry-run
-portnado init --project my-project --service app --target-port 5173
-portnado-daemon
+/Applications/Portnado.app/Contents/Resources/bin/portnado-daemon
+```
+
+In a second terminal, scan your project and approve a suggested route:
+
+```bash
 portnado scan --root "$PWD"
 portnado list
 portnado route approve <suggestion-id>
 ```
 
-Preview setup changes:
+Open the host name of the route on port `4780`, or copy the address from the menu bar app.
+
+To start the daemon at login, preview the change first and then apply it:
 
 ```bash
 portnado setup --dry-run
-```
-
-Install launch at login only after reviewing the plan:
-
-```bash
 portnado setup --launch-at-login --daemon-path /Applications/Portnado.app/Contents/Resources/bin/portnado-daemon --yes
 ```
 
-## Current Commands
+## Commands
 
-```bash
-go run ./cmd/portnado --version
-go run ./cmd/portnado status
-go run ./cmd/portnado init --dry-run
-go run ./cmd/portnado scan
-go run ./cmd/portnado list
-go run ./cmd/portnado doctor
-go run ./cmd/portnado setup --dry-run
-go run ./cmd/portnado uninstall --dry-run
-go run ./cmd/portnado route approve <suggestion-id>
-go run ./cmd/portnado route list --json
-go run ./cmd/portnado route disable <route-id>
-go run ./cmd/portnado route enable <route-id>
-go run ./cmd/portnado config validate .portnado.yml
-go run ./cmd/portnado-daemon
-```
+| Command | Purpose |
+| --- | --- |
+| `portnado status` | Show whether the daemon is running |
+| `portnado scan` | Search for running services |
+| `portnado list` | List services and suggestions |
+| `portnado route approve <suggestion-id>` | Create a route from a suggestion |
+| `portnado route list` | List routes; add `--json` for scripts |
+| `portnado route enable <route-id>` / `disable <route-id>` | Switch a route on or off |
+| `portnado init` | Create a `.portnado.yml`; an existing file is not overwritten |
+| `portnado config validate .portnado.yml` | Check a configuration file |
+| `portnado doctor` | Diagnose problems |
+| `portnado setup` / `uninstall` | Change system integration; use `--dry-run` to preview |
 
-`portnado status`, `scan`, `list`, and `route` commands communicate with the daemon over the local Unix socket. `portnado doctor`, `setup`, `uninstall`, and `config validate` run local checks directly. HTTP routing currently listens on `127.0.0.1:4780`.
+## Project configuration
 
-## Menu Bar Overview
-
-The menu bar app displays daemon status, route suggestions, confirmed routes,
-copy-address actions, route approval, and enable/disable controls. It does not
-open browsers automatically.
-
-## Runtime Compatibility
-
-Docker Compose discovery reads Docker-compatible CLI output and detects
-published loopback ports. Native runtime discovery inspects listening local
-processes and classifies common development runtimes including Node.js, PHP,
-Python, Go, and Java. Unknown or custom runtimes can still be routed by adding a
-manual service target in `.portnado.yml`.
-
-## Repository Configuration
-
-Projects may generate `.portnado.yml` with `portnado init`. Existing config is
-never overwritten. Manual targets can route services that automatic discovery
-cannot classify:
+Add a `.portnado.yml` if a service is not detected or you want to share names with your team:
 
 ```yaml
 version: 1
 project:
-  name: webguard
+  name: my-project
 services:
   app:
     protocol: http
     route:
-      host: app.webguard.localhost
+      host: app.my-project.localhost
     target:
       discovery: manual
       preferredPort: 5173
 ```
 
-Repository config is never removed by uninstall or Cask `zap`.
-
-## Security And Privacy
-
-Portnado binds local listeners to `127.0.0.1`, stores state locally in SQLite,
-uses a user-scoped Unix socket, and has no telemetry, analytics, cloud service,
-or account system. Optional privileged setup is previewed before use and the
-daemon remains unprivileged.
+All options are listed in the [configuration schema](docs/architecture/configuration-schema.md).
 
 ## Troubleshooting
 
-Run:
+Run `portnado doctor`. It checks name resolution, the daemon socket, the database, the proxy, Docker, and the login item.
 
-```bash
-portnado doctor
-```
-
-Useful checks include `.localhost` resolution, control socket permissions,
-SQLite readability, high-port proxy reachability, Docker CLI availability, and
-LaunchAgent state.
-
-If routes do not respond, confirm the backend is still running, the route is
-approved and enabled, and the request uses the expected Host header or copied
-menu bar address.
+If a route does not respond, make sure that the service is still running, the route is approved and enabled, and you use the address shown in the menu bar. The [troubleshooting guide](docs/troubleshooting.md) covers more cases.
 
 ## Uninstall
 
-Preview managed cleanup:
-
 ```bash
 portnado uninstall --dry-run
-```
-
-Apply user-scope cleanup:
-
-```bash
 portnado uninstall --yes
+brew uninstall --cask portnado
 ```
 
-Delete local Portnado state only when intended:
+Add `--delete-state` to the second command to delete your routes and settings as well. Your `.portnado.yml` files are always kept.
 
-```bash
-portnado uninstall --delete-state --yes
-```
+## Security and privacy
 
-Repository `.portnado.yml` files are preserved.
+Portnado has no account, cloud service, analytics, or telemetry. The daemon runs as your user, stores its data in a local SQLite database, and is controlled through a Unix socket that belongs to your user. See the [privacy notes](PRIVACY.md), [threat model](docs/security/threat-model.md), and [security review](docs/security/security-review.md).
 
 ## Development
 
-Prefer Docker for checks that can run in containers:
+The daemon and CLI are written in Go, the menu bar app in SwiftUI.
 
 ```bash
-make phase7-hardening-check
-```
-
-SwiftUI checks require macOS host tooling:
-
-```bash
-make swift-build
+make phase7-hardening-check   # Go tests, fuzzing, and documentation checks in Docker
+make swift-build              # menu bar app, macOS only
 make swift-test
+make verify                   # all local checks
 ```
 
-Full available local verification:
-
-```bash
-make verify
-```
-
-## Roadmap
-
-Remaining release work is external verification: clean-machine installation,
-installation from the public Homebrew tap, Developer ID signing/notarization if
-a certificate becomes available, LaunchAgent behavior across a real login
-session, PF apply/rollback with administrator approval, and sustained menu bar
-resource profiling.
+Start with the [development guide](docs/development.md) and the [architecture overview](docs/architecture/overview.md). Release packaging is described in the [release strategy](docs/release/release-strategy.md).
 
 ## Contributing
 
-See `CONTRIBUTING.md`.
+Contributions are welcome. Help is especially useful with testing on clean Macs and with [open limitations](docs/release/known-limitations.md). Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request.
 
 ## License
 
-MIT.
+[MIT](LICENSE)
