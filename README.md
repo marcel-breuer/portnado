@@ -12,6 +12,13 @@ http://app.my-project.localhost:4780
 
 A small daemon finds running services and suggests names for them. You approve the routes you want in the menu bar app or CLI, and Portnado forwards requests to the current port.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/menu-bar-dark.png">
+  <img src="docs/images/menu-bar-light.png" width="396" alt="Portnado menu bar panel. The daemon is running, docs-site and shop-api are listed as suggested routes with Approve and Copy buttons, and docs-site is a confirmed route with Disable and Copy buttons.">
+</picture>
+
+The screenshot shows the development version with sample services.
+
 ## Features
 
 - Finds Docker Compose services with published ports, and local Node.js, PHP, Python, Go, and Java processes
